@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Working App</title>
+</head>
+<body>
+
+<h2>Login / Signup</h2>
+
+<input id="username" placeholder="Username">
+<input id="password" placeholder="Password">
+
+<button onclick="signup()">Signup</button>
+<button onclick="login()">Login</button>
+
+<hr>
+
+<h2>Add User</h2>
+
+<input id="name" placeholder="Enter name">
+<button onclick="addUser()">Add</button>
+
+<ul id="users"></ul>
+
+<script>
+let userId = localStorage.getItem("userId");
+
+// 🔐 Signup
+async function signup() {
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+
+  const res = await fetch("http://localhost:5000/signup", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ username, password })
+  });
+
+  const data = await res.json();
+  alert(data.message);
+
+  if (data.userId) {
+    localStorage.setItem("userId", data.userId);
+    userId = data.userId;
+  }
+}
+
+// 🔐 Login
+async function login() {
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+
+  const res = await fetch("http://localhost:5000/login", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ username, password })
+  });
+
+  const data = await res.json();
+  alert(data.message);
+
+  if (data.userId) {
+    localStorage.setItem("userId", data.userId);
+    userId = data.userId;
+    loadUsers();
+  }
+}
+
+// ➕ Add
+async function addUser() {
+  const name = document.getElementById("name").value;
+
+  if (!userId) {
+    alert("Login first");
+    return;
+  }
+
+  const res = await fetch("http://localhost:5000/add", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ name, userId })
+  });
+
+  const msg = await res.text();
+  alert(msg);
+
+  loadUsers();
+}
+
+// 📥 Load
+async function loadUsers() {
+  if (!userId) return;
+
+  const res = await fetch(`http://localhost:5000/users/${userId}`);
+  const data = await res.json();
+
+  const list = document.getElementById("users");
+  list.innerHTML = "";
+
+  data.forEach(u => {
+    const li = document.createElement("li");
+
+    li.innerHTML = `
+      ${u.name}
+      <button onclick="deleteUser('${u._id}')">❌</button>
+      <button onclick="editUser('${u._id}')">✏️</button>
+    `;
+
+    list.appendChild(li);
+  });
+}
+
+// 🗑️ Delete
+async function deleteUser(id) {
+  await fetch(`http://localhost:5000/delete/${id}`, {
+    method: "DELETE"
+  });
+  loadUsers();
+}
+
+// ✏️ Update
+async function editUser(id) {
+  const name = prompt("New name:");
+  if (!name) return;
+
+  await fetch(`http://localhost:5000/update/${id}`, {
+    method: "PUT",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ name })
+  });
+
+  loadUsers();
+}
+
+// auto load after refresh
+if (userId) loadUsers();
+</script>
+
+</body>
+</html>
